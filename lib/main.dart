@@ -447,47 +447,62 @@ class _HomeScreenState extends State<HomeScreen> {
         'Bạn là trợ lý tư vấn PCCC và Kiến trúc xây dựng tại Việt Nam. '
         'Hãy trả lời rõ ràng, chính xác và nêu rõ nguồn tài liệu tham chiếu khi áp dụng quy định.';
 
-    final promptBody =
-        'Câu hỏi: $q\n\nDanh mục đang lọc: $_selectedCategory\n\nTài liệu nguồn:\n${contextBuffer.toString()}';
+    final promptBody = [
+      'Câu hỏi: $q',
+      'Danh mục đang lọc: $_selectedCategory',
+      'Tài liệu nguồn:',
+      contextBuffer.toString(),
+    ].join('\n\n');
+
+    final models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+    String replyText = 'Không có phản hồi từ máy chủ.';
+    bool succeeded = false;
 
     try {
-      final url = Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$_apiKey',
-      );
-      final resp = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'systemInstruction': {
-            'parts': [
-              {'text': systemInstruction}
-            ]
-          },
-          'contents': [
-            {
-              'role': 'user',
+      for (final modelName in models) {
+        final url = Uri.parse(
+          'https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent?key=$_apiKey',
+        );
+        final resp = await http.post(
+          url,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'systemInstruction': {
               'parts': [
-                {'text': promptBody}
+                {'text': systemInstruction}
               ]
-            }
-          ],
-          'generationConfig': {'temperature': 0.25},
-        }),
-      );
+            },
+            'contents': [
+              {
+                'role': 'user',
+                'parts': [
+                  {'text': promptBody}
+                ]
+              }
+            ],
+            'generationConfig': {'temperature': 0.25},
+          }),
+        );
 
-      String replyText = 'Không có phản hồi từ máy chủ.';
-      if (resp.statusCode == 200) {
-        final decoded = jsonDecode(resp.body) as Map<String, dynamic>;
-        final candidates = decoded['candidates'] as List<dynamic>?;
-        if (candidates != null && candidates.isNotEmpty) {
-          final content = candidates.first['content'] as Map<String, dynamic>?;
-          final parts = content?['parts'] as List<dynamic>?;
-          if (parts != null && parts.isNotEmpty) {
-            replyText = (parts.first['text'] ?? replyText).toString().trim();
+        if (resp.statusCode == 200) {
+          final decoded = jsonDecode(resp.body) as Map<String, dynamic>;
+          final candidates = decoded['candidates'] as List<dynamic>?;
+          if (candidates != null && candidates.isNotEmpty) {
+            final content = candidates.first['content'] as Map<String, dynamic>?;
+            final parts = content?['parts'] as List<dynamic>?;
+            if (parts != null && parts.isNotEmpty) {
+              replyText = (parts.first['text'] ?? replyText).toString().trim();
+            }
           }
+          succeeded = true;
+          break;
+        } else if (resp.statusCode == 404 || resp.statusCode == 429 || resp.statusCode == 503) {
+          replyText = 'Lỗi API (${resp.statusCode}): ${resp.body}';
+          continue;
+        } else {
+          replyText = 'Lỗi API (${resp.statusCode}): ${resp.body}';
+          break;
         }
-      } else {
-        replyText = 'Lỗi API (${resp.statusCode}): ${resp.body}';
       }
 
       if (!mounted) return;
@@ -496,7 +511,7 @@ class _HomeScreenState extends State<HomeScreen> {
           sender: 'Phượng Hoàng PCCC',
           text: replyText,
           isUser: false,
-          citations: citationTitles,
+          citations: succeeded ? citationTitles : const [],
         ));
       });
     } catch (e) {
