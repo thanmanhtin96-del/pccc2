@@ -331,7 +331,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                initialValue: cat,
+                value: cat,
                 items: const [
                   DropdownMenuItem(value: 'PCCC', child: Text('PCCC')),
                   DropdownMenuItem(value: 'Kiến trúc', child: Text('Kiến trúc')),
@@ -771,6 +771,3 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
-```[cite: 35]
-
-
