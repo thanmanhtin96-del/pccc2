@@ -284,9 +284,7 @@ class _HomeScreenState extends State<HomeScreen> {
           }
         }
       });
-    } catch (_) {
-      // Keep default docs if storage is unavailable
-    }
+    } catch (_) {}
   }
 
   Future<void> _saveDocs() async {
@@ -450,12 +448,7 @@ class _HomeScreenState extends State<HomeScreen> {
         'Hãy trả lời rõ ràng, chính xác và nêu rõ nguồn tài liệu tham chiếu khi áp dụng quy định.';
 
     final promptBody =
-        'Câu hỏi: $q
-
-Danh mục đang lọc: $_selectedCategory
-
-Tài liệu nguồn:
-${contextBuffer.toString()}';
+        'Câu hỏi: $q\n\nDanh mục đang lọc: $_selectedCategory\n\nTài liệu nguồn:\n${contextBuffer.toString()}';
 
     try {
       final url = Uri.parse(
