@@ -1,0 +1,11 @@
+ỨNG DỤNG PCCC PHƯỢNG HOÀNG CHO XIAOMI 15 (FLUTTER + GITHUB ACTIONS APK)
+==========================================================================
+
+1. Tính năng:
+   - Biểu tượng Phượng hoàng 3 lớp (cánh trái, cánh phải, thân/đuôi) chuyển động vỗ cánh & nhấp nhô/đung đưa liên tục.
+   - Hỗ trợ thu gọn thành biểu tượng Phượng hoàng nổi trên màn hình và mở lại nhanh chóng.
+   - Quản lý tài liệu (thêm/xóa/bật-tắt), lọc theo danh mục (Tất cả / PCCC / Kiến trúc) và hỏi đáp kèm nguồn tham chiếu qua Gemini API.
+
+2. Cách tạo file cài đặt (.apk) cho Xiaomi 15:
+   - Cách 1 (Tự động qua GitHub Actions): Đẩy thư mục này lên repository GitHub, workflow `.github/workflows/build_apk.yml` sẽ tự biên dịch `app-release.apk` để bạn tải về và cài lên Xiaomi 15.
+   - Cách 2 (Build trực tiếp trên máy có Flutter SDK): chạy `flutter pub get` rồi `flutter build apk --release`, lấy file tại `build/app/outputs/flutter-apk/app-release.apk`.
