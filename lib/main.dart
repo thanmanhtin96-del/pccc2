@@ -7,6 +7,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  FlutterError.onError = (FlutterErrorDetails details) {
+    FlutterError.presentError(details);
+  };
   runApp(const PcccPhoenixApp());
 }
 
@@ -56,11 +59,11 @@ class DocEntry {
       };
 
   factory DocEntry.fromJson(Map<String, dynamic> j) => DocEntry(
-        id: j['id'] ?? '',
-        title: j['title'] ?? 'Tài liệu',
-        category: j['category'] ?? 'PCCC',
-        content: j['content'] ?? '',
-        isEnabled: j['isEnabled'] ?? true,
+        id: (j['id'] ?? '').toString(),
+        title: (j['title'] ?? 'Tài liệu').toString(),
+        category: (j['category'] ?? 'PCCC').toString(),
+        content: (j['content'] ?? '').toString(),
+        isEnabled: j['isEnabled'] is bool ? j['isEnabled'] as bool : true,
       );
 }
 
@@ -113,6 +116,20 @@ class _AnimatedPhoenixAvatarState extends State<AnimatedPhoenixAvatar>
     super.dispose();
   }
 
+  Widget _safeAsset(String path, double s) {
+    return Image.asset(
+      path,
+      width: s,
+      height: s,
+      fit: BoxFit.contain,
+      errorBuilder: (_, __, ___) => const Icon(
+        Icons.local_fire_department,
+        color: Color(0xFFF97316),
+        size: 32,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = widget.size;
@@ -144,29 +161,14 @@ class _AnimatedPhoenixAvatarState extends State<AnimatedPhoenixAvatar>
                         Transform.rotate(
                           angle: leftWingAngle,
                           alignment: const Alignment(-0.18, -0.05),
-                          child: Image.asset(
-                            'assets/phoenix/phoenix_left_wing.png',
-                            width: s,
-                            height: s,
-                            fit: BoxFit.contain,
-                          ),
+                          child: _safeAsset('assets/phoenix/phoenix_left_wing.png', s),
                         ),
                         Transform.rotate(
                           angle: rightWingAngle,
                           alignment: const Alignment(0.18, -0.05),
-                          child: Image.asset(
-                            'assets/phoenix/phoenix_right_wing.png',
-                            width: s,
-                            height: s,
-                            fit: BoxFit.contain,
-                          ),
+                          child: _safeAsset('assets/phoenix/phoenix_right_wing.png', s),
                         ),
-                        Image.asset(
-                          'assets/phoenix/phoenix_body.png',
-                          width: s,
-                          height: s,
-                          fit: BoxFit.contain,
-                        ),
+                        _safeAsset('assets/phoenix/phoenix_body.png', s),
                       ],
                     ),
                   ),
@@ -217,69 +219,92 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final List<String> _categories = ['Tất cả', 'PCCC', 'Kiến trúc'];
   final List<DocEntry> _docs = [];
-  final List<ChatMessageItem> _messages = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _initData();
-  }
-
-  Future<void> _initData() async {
-    final prefs = await SharedPreferences.getInstance();
-    _apiKey = prefs.getString('gemini_api_key') ?? '';
-    _apiKeyCtrl.text = _apiKey;
-
-    final rawDocs = prefs.getString('pccc_docs_v1');
-    if (rawDocs != null && rawDocs.isNotEmpty) {
-      final list = jsonDecode(rawDocs) as List<dynamic>;
-      _docs.addAll(list.map((e) => DocEntry.fromJson(e as Map<String, dynamic>)));
-    } else {
-      _docs.addAll([
-        DocEntry(
-          id: 'doc_1',
-          title: 'QCVN 06:2022/BXD & Sửa đổi 1:2023 (An toàn cháy)',
-          category: 'PCCC',
-          content:
-              'Quy định bậc chịu lửa của nhà và công trình, khoảng cách phòng cháy chống cháy, đường cho xe chữa cháy tiếp cận và giải pháp ngăn cháy lan.',
-        ),
-        DocEntry(
-          id: 'doc_2',
-          title: 'TCVN 7336:2021 (Hệ thống chữa cháy Sprinkler tự động)',
-          category: 'PCCC',
-          content:
-              'Yêu cầu thiết kế mạng lưới đường ống cấp nước, bố trí đầu phun sprinkler tự động, cường độ phun và nguồn nước dự trữ chữa cháy.',
-        ),
-        DocEntry(
-          id: 'doc_3',
-          title: 'TCVN 13967:2024 & Quy hoạch Kiến trúc công trình',
-          category: 'Kiến trúc',
-          content:
-              'Quy định về thoát nạn, lối ra thoát hiểm, mật độ xây dựng, khoảng lùi và giải pháp tổ chức mặt bằng an toàn cho công trình.',
-        ),
-      ]);
-      await _saveDocs();
-    }
-
-    _messages.add(ChatMessageItem(
+  final List<ChatMessageItem> _messages = [
+    ChatMessageItem(
       sender: 'Phượng Hoàng PCCC',
       text:
           'Xin chào! Phượng hoàng đã sẵn sàng trên Xiaomi 15. Bạn có thể chọn danh mục (Tất cả / PCCC / Kiến trúc), quản lý tài liệu, hoặc bấm vào biểu tượng Phượng Hoàng để thu gọn/mở rộng.',
       isUser: false,
-    ));
+    ),
+  ];
 
-    setState(() {});
+  @override
+  void initState() {
+    super.initState();
+    _loadDefaultDocsImmediately();
+    _initData();
+  }
+
+  void _loadDefaultDocsImmediately() {
+    _docs.clear();
+    _docs.addAll([
+      DocEntry(
+        id: 'doc_1',
+        title: 'QCVN 06:2022/BXD & Sửa đổi 1:2023 (An toàn cháy)',
+        category: 'PCCC',
+        content:
+            'Quy định bậc chịu lửa của nhà và công trình, khoảng cách phòng cháy chống cháy, đường cho xe chữa cháy tiếp cận và giải pháp ngăn cháy lan.',
+      ),
+      DocEntry(
+        id: 'doc_2',
+        title: 'TCVN 7336:2021 (Hệ thống chữa cháy Sprinkler tự động)',
+        category: 'PCCC',
+        content:
+            'Yêu cầu thiết kế mạng lưới đường ống cấp nước, bố trí đầu phun sprinkler tự động, cường độ phun và nguồn nước dự trữ chữa cháy.',
+      ),
+      DocEntry(
+        id: 'doc_3',
+        title: 'TCVN 13967:2024 & Quy hoạch Kiến trúc công trình',
+        category: 'Kiến trúc',
+        content:
+            'Quy định về thoát nạn, lối ra thoát hiểm, mật độ xây dựng, khoảng lùi và giải pháp tổ chức mặt bằng an toàn cho công trình.',
+      ),
+    ]);
+  }
+
+  Future<void> _initData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedKey = prefs.getString('gemini_api_key') ?? '';
+      final rawDocs = prefs.getString('pccc_docs_v1');
+
+      if (!mounted) return;
+      setState(() {
+        _apiKey = savedKey;
+        _apiKeyCtrl.text = savedKey;
+        if (rawDocs != null && rawDocs.isNotEmpty) {
+          final list = jsonDecode(rawDocs) as List<dynamic>;
+          final loaded = list
+              .map((e) => DocEntry.fromJson(e as Map<String, dynamic>))
+              .toList();
+          if (loaded.isNotEmpty) {
+            _docs
+              ..clear()
+              ..addAll(loaded);
+          }
+        }
+      });
+    } catch (_) {
+      // Keep default docs if storage is unavailable
+    }
   }
 
   Future<void> _saveDocs() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('pccc_docs_v1', jsonEncode(_docs.map((d) => d.toJson()).toList()));
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        'pccc_docs_v1',
+        jsonEncode(_docs.map((d) => d.toJson()).toList()),
+      );
+    } catch (_) {}
   }
 
   Future<void> _saveApiKey() async {
-    final prefs = await SharedPreferences.getInstance();
     _apiKey = _apiKeyCtrl.text.trim();
-    await prefs.setString('gemini_api_key', _apiKey);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('gemini_api_key', _apiKey);
+    } catch (_) {}
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Đã lưu Gemini API Key')),
@@ -288,27 +313,35 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _importDocument() async {
-    final res = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['txt', 'md', 'csv', 'json'],
-      withData: true,
-    );
-    if (res == null || res.files.isEmpty) return;
-    final f = res.files.first;
-    final textContent = f.bytes != null
-        ? utf8.decode(f.bytes!, allowMalformed: true)
-        : 'Tài liệu đã nạp: ${f.name}';
+    try {
+      final res = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['txt', 'md', 'csv', 'json'],
+        withData: true,
+      );
+      if (res == null || res.files.isEmpty) return;
+      final f = res.files.first;
+      final textContent = f.bytes != null
+          ? utf8.decode(f.bytes!, allowMalformed: true)
+          : 'Tài liệu đã nạp: ${f.name}';
 
-    setState(() {
-      _docs.add(DocEntry(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        title: f.name,
-        category: _selectedCategory == 'Kiến trúc' ? 'Kiến trúc' : 'PCCC',
-        content: textContent,
-        isEnabled: true,
-      ));
-    });
-    await _saveDocs();
+      setState(() {
+        _docs.add(DocEntry(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          title: f.name,
+          category: _selectedCategory == 'Kiến trúc' ? 'Kiến trúc' : 'PCCC',
+          content: textContent,
+          isEnabled: true,
+        ));
+      });
+      await _saveDocs();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Không thể nạp file: $e')),
+        );
+      }
+    }
   }
 
   void _showAddTextDocDialog() {
@@ -417,7 +450,12 @@ class _HomeScreenState extends State<HomeScreen> {
         'Hãy trả lời rõ ràng, chính xác và nêu rõ nguồn tài liệu tham chiếu khi áp dụng quy định.';
 
     final promptBody =
-        'Câu hỏi: $q\n\nDanh mục đang lọc: $_selectedCategory\n\nTài liệu nguồn:\n${contextBuffer.toString()}';
+        'Câu hỏi: $q
+
+Danh mục đang lọc: $_selectedCategory
+
+Tài liệu nguồn:
+${contextBuffer.toString()}';
 
     try {
       final url = Uri.parse(
@@ -459,6 +497,7 @@ class _HomeScreenState extends State<HomeScreen> {
         replyText = 'Lỗi API (${resp.statusCode}): ${resp.body}';
       }
 
+      if (!mounted) return;
       setState(() {
         _messages.add(ChatMessageItem(
           sender: 'Phượng Hoàng PCCC',
@@ -468,6 +507,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ));
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _messages.add(ChatMessageItem(
           sender: 'Hệ thống',
@@ -476,7 +516,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ));
       });
     } finally {
-      setState(() => _isSending = false);
+      if (mounted) {
+        setState(() => _isSending = false);
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_chatScrollCtrl.hasClients) {
           _chatScrollCtrl.animateTo(
@@ -599,17 +641,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     if (_isFloatingBubbleMode) {
       return Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF0F172A),
         body: SafeArea(
-          child: Align(
-            alignment: Alignment.topRight,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: AnimatedPhoenixAvatar(
-                size: 108,
-                badgeText: 'MỞ TRỢ LÝ',
-                onTap: () => setState(() => _isFloatingBubbleMode = false),
-              ),
+          child: Center(
+            child: AnimatedPhoenixAvatar(
+              size: 132,
+              badgeText: 'MỞ TRỢ LÝ',
+              onTap: () => setState(() => _isFloatingBubbleMode = false),
             ),
           ),
         ),
@@ -621,7 +659,7 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: const Color(0xFF1E293B),
         title: Row(
           children: [
-            const AnimatedPhoenixAvatar(size: 36),
+            const AnimatedPhoenixAvatar(size: 38),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
