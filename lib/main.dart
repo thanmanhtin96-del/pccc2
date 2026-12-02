@@ -331,7 +331,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                value: cat,
+                initialValue: cat,
                 items: const [
                   DropdownMenuItem(value: 'PCCC', child: Text('PCCC')),
                   DropdownMenuItem(value: 'Kiến trúc', child: Text('Kiến trúc')),
@@ -412,17 +412,12 @@ class _HomeScreenState extends State<HomeScreen> {
       contextBuffer.writeln(snippet);
     }
 
-    final systemInstruction =
+    const systemInstruction =
         'Bạn là trợ lý tư vấn PCCC và Kiến trúc xây dựng tại Việt Nam. '
         'Hãy trả lời rõ ràng, chính xác và nêu rõ nguồn tài liệu tham chiếu khi áp dụng quy định.';
 
     final promptBody =
-        'Câu hỏi: $q
-
-Danh mục đang lọc: $_selectedCategory
-
-Tài liệu nguồn:
-${contextBuffer.toString()}';
+        'Câu hỏi: $q\n\nDanh mục đang lọc: $_selectedCategory\n\nTài liệu nguồn:\n${contextBuffer.toString()}';
 
     try {
       final url = Uri.parse(
@@ -776,3 +771,6 @@ ${contextBuffer.toString()}';
     );
   }
 }
+```[cite: 35]
+
+
